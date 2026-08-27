@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title id="page-title">Produto — ComparaPreço</title>
+  <meta name="description" id="page-description" content="Compare o preço deste produto entre diferentes lojas.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <div class="container" style="padding-top:24px;" id="product-root">
+    <div class="loading-state">Carregando produto...</div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    const slug = window.location.pathname.split('/produto/')[1] || new URLSearchParams(window.location.search).get('slug');
+
+    function bestStoreId(offers) {
+      return offers.reduce((min, o) => (o.price < min.price ? o : min), offers[0]).store_id;
+    }
+
+    async function registerClick(productId, storeId) {
+      try {
+        const res = await api('/clicks', {
+          method: 'POST',
+          body: JSON.stringify({ product_id: productId, store_id: storeId, source_page: 'product' })
+        });
+        if (res.offer_url) window.open(res.offer_url, '_blank');
+      } catch (e) { console.error(e); }
+    }
+
+    async function toggleFavorite(productId, btn) {
+      if (!getUser()) { window.location.href = '/login.html'; return; }
+      try {
+        await api('/favorites', { method: 'POST', body: JSON.stringify({ product_id: productId }) });
+        btn.textContent = '❤️ Favoritado';
+      } catch (e) { alert(e.message); }
+    }
+
+    async function createAlert(productId) {
+      if (!getUser()) { window.location.href = '/login.html'; return; }
+      const target = prompt('Avisar quando o preço chegar a quanto? (ex: 1800.00)');
+      if (!target) return;
+      try {
+        await api('/alerts', { method: 'POST', body: JSON.stringify({ product_id: productId, target_price: Number(target) }) });
+        alert('Alerta criado! Você será avisado quando o preço atingir esse valor.');
+      } catch (e) { alert(e.message); }
+    }
+
+    function renderChart(history) {
+      const ctx = document.getElementById('price-history-chart');
+      if (!ctx || !history.length) return;
+      const labels = history.map((h) => new Date(h.recorded_at).toLocaleDateString('pt-BR'));
+      const values = history.map((h) => h.price);
+      new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [{ label: 'Preço (R$)', data: values, borderColor: '#0B3B5C', backgroundColor: 'rgba(11,59,92,.08)', fill: true, tension: .3 }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: (v) => 'R$ ' + v } } } }
+      });
+    }
+
+    (async () => {
+      const root = document.getElementById('product-root');
+      try {
+        const p = await api(`/products/slug/${slug}`);
+        document.getElementById('page-title').textContent = `${p.name} — Compare preços | ComparaPreço`;
+        document.getElementById('page-description').content = `Compare o preço de ${p.name} entre ${p.offers.length} lojas e economize.`;
+
+        // Schema.org Product structured data para SEO
+        const ld = document.createElement('script');
+        ld.type = 'application/ld+json';
+        ld.textContent = JSON.stringify({
+          '@context': 'https://schema.org', '@type': 'Product', name: p.name,
+          image: p.image_url, description: p.description, brand: p.brand,
+          offers: p.offers.map((o) => ({
+            '@type': 'Offer', price: o.price, priceCurrency: 'BRL', url: o.offer_url,
+            seller: { '@type': 'Organization', name: o.store_name }
+          }))
+        });
+        document.head.appendChild(ld);
+
+        const bestId = p.offers.length ? bestStoreId(p.offers) : null;
+
+        root.innerHTML = `
+          <div class="breadcrumbs">
+            <a href="/index.html">Início</a> / <a href="/categoria/${p.category_slug || ''}">${p.category_name || 'Categoria'}</a> / ${p.name}
+          </div>
+          <div class="product-detail">
+            <div class="img-wrap"><img src="${p.image_url || 'https://via.placeholder.com/500'}" alt="${p.name}"></div>
+            <div>
+              <span class="cat-tag">${p.brand || ''} ${p.model || ''}</span>
+              <h1>${p.name}</h1>
+              <p style="color:var(--color-text-muted);">${p.description || ''}</p>
+
+              ${p.offers.length ? `
+                <div style="margin:20px 0;">
+                  <span class="store-name">Menor preço encontrado</span>
+                  <div class="price-current" style="font-size:32px;">${formatPrice(p.lowest_price)}</div>
+                  <span class="store-name">em ${p.lowest_price_store}</span>
+                </div>
+                <div style="display:flex; gap:10px; margin-bottom:24px;">
+                  <button class="btn btn-primary" id="btn-go-offer">Ir para a melhor oferta</button>
+                  <button class="btn btn-outline" id="btn-favorite">❤️ Favoritar</button>
+                  <button class="btn btn-outline" id="btn-alert">🔔 Criar alerta de preço</button>
+                </div>
+
+                <h3>Comparação entre lojas</h3>
+                <ul class="compare-list">
+                  ${p.offers.map((o) => `
+                    <li class="${o.store_id === bestId ? 'best' : ''}">
+                      <div class="store-info">
+                        <strong>${o.store_name}</strong>
+                        ${o.store_id === bestId ? '<span class="best-tag">MENOR PREÇO</span>' : ''}
+                        ${o.rating ? `<span class="rating">★ ${o.rating} (${o.reviews_count})</span>` : ''}
+                      </div>
+                      <div style="text-align:right;">
+                        ${o.old_price ? `<div class="price-old">${formatPrice(o.old_price)}</div>` : ''}
+                        <div class="price-current" style="font-size:18px;">${formatPrice(o.price)}</div>
+                        ${o.pix_price ? `<div class="price-pix">${formatPrice(o.pix_price)} no Pix</div>` : ''}
+                        <button class="btn btn-sm btn-primary" style="margin-top:6px;" onclick="registerClick(${p.id}, ${o.store_id})">Ver oferta →</button>
+                      </div>
+                    </li>`).join('')}
+                </ul>
+              ` : '<div class="empty-state">Nenhuma oferta cadastrada para este produto ainda.</div>'}
+            </div>
+          </div>
+
+          ${p.price_history && p.price_history.length ? `
+            <div class="admin-panel" style="margin-top:32px;">
+              <h3>Histórico de preços</h3>
+              <canvas id="price-history-chart" height="90"></canvas>
+            </div>` : ''}
+        `;
+
+        if (p.offers.length) {
+          document.getElementById('btn-go-offer').addEventListener('click', () => registerClick(p.id, bestId));
+          document.getElementById('btn-favorite').addEventListener('click', (e) => toggleFavorite(p.id, e.target));
+          document.getElementById('btn-alert').addEventListener('click', () => createAlert(p.id));
+        }
+        renderChart(p.price_history || []);
+      } catch (e) {
+        root.innerHTML = `<div class="empty-state">Produto não encontrado.</div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

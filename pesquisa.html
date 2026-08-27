@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesquisar produtos — ComparaPreço</title>
+  <meta name="description" content="Pesquise produtos e compare preços entre as principais lojas online.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <div class="container" style="padding-top:40px; max-width:700px;">
+    <h1 style="text-align:center;">O que você está procurando?</h1>
+    <div class="search-bar" style="margin:24px 0;">
+      <input type="text" id="search-input" placeholder="Ex: air fryer, iPhone, notebook, tênis..." autocomplete="off">
+      <button id="search-btn">Buscar</button>
+    </div>
+
+    <div id="history-block" style="display:none;">
+      <h3>Suas últimas pesquisas</h3>
+      <div id="history-chips" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+
+    <h3 style="margin-top:32px;">Pesquisas populares</h3>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="category-chip" href="/resultados.html?q=iphone">iPhone</a>
+      <a class="category-chip" href="/resultados.html?q=air fryer">Air Fryer</a>
+      <a class="category-chip" href="/resultados.html?q=notebook">Notebook</a>
+      <a class="category-chip" href="/resultados.html?q=televisao">Televisão</a>
+      <a class="category-chip" href="/resultados.html?q=tenis">Tênis</a>
+      <a class="category-chip" href="/resultados.html?q=geladeira">Geladeira</a>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    const input = document.getElementById('search-input');
+    document.getElementById('search-btn').addEventListener('click', go);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    function go() {
+      const q = input.value.trim();
+      if (q) window.location.href = `/resultados.html?q=${encodeURIComponent(q)}`;
+    }
+
+    (async () => {
+      if (!getUser()) return;
+      try {
+        const data = await api('/search/history');
+        if (data.history && data.history.length) {
+          document.getElementById('history-block').style.display = 'block';
+          document.getElementById('history-chips').innerHTML = data.history.map((h) =>
+            `<a class="category-chip" href="/resultados.html?q=${encodeURIComponent(h.query)}">${h.query}</a>`
+          ).join('');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

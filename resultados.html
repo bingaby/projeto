@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resultados da pesquisa — ComparaPreço</title>
+  <meta name="description" content="Veja os resultados da sua pesquisa e compare preços entre lojas.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <div class="container" style="padding-top:24px;">
+    <div class="breadcrumbs"><a href="/index.html">Início</a> / Resultados</div>
+    <div class="results-layout">
+      <aside class="filters-panel">
+        <h4>Categoria</h4>
+        <select id="filter-category" style="width:100%;padding:8px;border-radius:6px;border:1px solid var(--color-border);">
+          <option value="">Todas</option>
+        </select>
+
+        <h4>Loja</h4>
+        <select id="filter-store" style="width:100%;padding:8px;border-radius:6px;border:1px solid var(--color-border);">
+          <option value="">Todas</option>
+        </select>
+
+        <h4>Faixa de preço</h4>
+        <label>Mínimo <input type="number" id="filter-min" placeholder="R$ 0"></label>
+        <label>Máximo <input type="number" id="filter-max" placeholder="R$ 9999"></label>
+
+        <button class="btn btn-primary btn-block btn-sm" id="apply-filters" style="margin-top:10px;">Aplicar filtros</button>
+      </aside>
+
+      <div>
+        <div class="results-toolbar">
+          <span id="results-count">Buscando...</span>
+          <select id="sort-select">
+            <option value="relevance">Relevância</option>
+            <option value="price_asc">Menor preço</option>
+            <option value="price_desc">Maior preço</option>
+          </select>
+        </div>
+        <div class="grid" id="results-grid"><div class="loading-state">Carregando resultados...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get('q') || '';
+    document.title = `${query} — Resultados da pesquisa | ComparaPreço`;
+
+    async function loadFilters() {
+      try {
+        const cats = await api('/categories');
+        document.getElementById('filter-category').innerHTML += cats.results.map((c) => `<option value="${c.slug}">${c.name}</option>`).join('');
+      } catch (e) {}
+      try {
+        const stores = await api('/stores');
+        document.getElementById('filter-store').innerHTML += stores.results.map((s) => `<option value="${s.slug}">${s.name}</option>`).join('');
+      } catch (e) {}
+    }
+
+    function productCard(p) {
+      const discount = p.old_price && p.old_price > p.lowest_price
+        ? Math.round(((p.old_price - p.lowest_price) / p.old_price) * 100) : null;
+      return `
+        <a class="product-card" href="/produto/${p.slug}">
+          <div class="img-wrap"><img src="${p.image_url || 'https://via.placeholder.com/300'}" alt="${p.name}" loading="lazy"></div>
+          <div class="body">
+            ${discount ? `<span class="badge-discount">-${discount}%</span>` : ''}
+            <h3>${p.name}</h3>
+            ${p.store_count > 1 ? `<span class="store-name">Em ${p.store_count} lojas</span>` : ''}
+            ${p.old_price ? `<span class="price-old">${formatPrice(p.old_price)}</span>` : ''}
+            <span class="price-current">${formatPrice(p.lowest_price)}</span>
+          </div>
+        </a>`;
+    }
+
+    async function runSearch() {
+      const grid = document.getElementById('results-grid');
+      grid.innerHTML = '<div class="loading-state">Buscando...</div>';
+      if (!query) {
+        grid.innerHTML = '<div class="empty-state">Digite algo na busca para ver resultados.</div>';
+        document.getElementById('results-count').textContent = '';
+        return;
+      }
+      const qs = new URLSearchParams({ q: query });
+      const sort = document.getElementById('sort-select').value;
+      if (sort !== 'relevance') qs.set('sort', sort);
+      const cat = document.getElementById('filter-category').value;
+      if (cat) qs.set('category', cat);
+      const store = document.getElementById('filter-store').value;
+      if (store) qs.set('store', store);
+      const min = document.getElementById('filter-min').value;
+      if (min) qs.set('min_price', min);
+      const max = document.getElementById('filter-max').value;
+      if (max) qs.set('max_price', max);
+
+      try {
+        const data = await api(`/search?${qs.toString()}`);
+        document.getElementById('results-count').textContent = `${data.results.length} resultado(s) para "${query}"`;
+        grid.innerHTML = data.results.map(productCard).join('') || '<div class="empty-state">Nenhum produto encontrado. Tente outro termo.</div>';
+      } catch (e) {
+        grid.innerHTML = `<div class="empty-state">${e.message}</div>`;
+      }
+    }
+
+    document.getElementById('apply-filters').addEventListener('click', runSearch);
+    document.getElementById('sort-select').addEventListener('change', runSearch);
+
+    loadFilters();
+    runSearch();
+  </script>
+</body>
+</html>

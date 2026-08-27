@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comparar Preços — ComparaPreço</title>
+  <meta name="description" content="Digite o nome de um produto e compare o preço entre as principais lojas online.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+  <div class="container" style="padding-top:24px; max-width:800px;">
+    <div class="breadcrumbs"><a href="/index.html">Início</a> / Comparar Preços</div>
+    <h1>Compare o preço de um produto entre lojas</h1>
+    <p style="color:var(--color-text-muted);">Digite o nome do produto que deseja comparar.</p>
+    <div class="search-bar" style="margin:20px 0;">
+      <input type="text" id="compare-input" placeholder="Ex: iPhone 15 128GB">
+      <button id="compare-btn">Comparar</button>
+    </div>
+    <div id="compare-results"></div>
+  </div>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.getElementById('compare-btn').addEventListener('click', runCompare);
+    document.getElementById('compare-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') runCompare(); });
+
+    async function runCompare() {
+      const q = document.getElementById('compare-input').value.trim();
+      const box = document.getElementById('compare-results');
+      if (!q) return;
+      box.innerHTML = '<div class="loading-state">Buscando...</div>';
+      try {
+        const data = await api(`/search?q=${encodeURIComponent(q)}&sort=price_asc`);
+        if (!data.results.length) {
+          box.innerHTML = '<div class="empty-state">Nenhum produto encontrado com esse nome.</div>';
+          return;
+        }
+        box.innerHTML = data.results.map((p) => `
+          <a class="product-card" href="/produto/${p.slug}" style="display:flex; flex-direction:row; align-items:center; gap:16px; padding:16px; margin-bottom:12px;">
+            <img src="${p.image_url || 'https://via.placeholder.com/80'}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;">
+            <div style="flex:1;">
+              <h3 style="margin:0;">${p.name}</h3>
+              <span class="store-name">Disponível em ${p.store_count} loja(s)</span>
+            </div>
+            <div style="text-align:right;">
+              <span class="store-name">a partir de</span>
+              <div class="price-current">${formatPrice(p.lowest_price)}</div>
+            </div>
+          </a>`).join('');
+      } catch (e) {
+        box.innerHTML = `<div class="empty-state">${e.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>

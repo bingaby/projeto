@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ofertas — ComparaPreço</title>
+  <meta name="description" content="Confira os produtos com os maiores descontos entre as lojas parceiras.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+  <div class="container" style="padding-top:24px;">
+    <div class="breadcrumbs"><a href="/index.html">Início</a> / Ofertas</div>
+    <h1>🔥 Ofertas com os maiores descontos</h1>
+    <div class="grid" id="offers-grid"><div class="loading-state">Carregando ofertas...</div></div>
+  </div>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (async () => {
+      try {
+        const data = await api('/products/offers');
+        const grid = document.getElementById('offers-grid');
+        grid.innerHTML = data.results.map((p) => `
+          <a class="product-card" href="/produto/${p.slug}">
+            <div class="img-wrap"><img src="${p.image_url || 'https://via.placeholder.com/300'}" alt="${p.name}" loading="lazy"></div>
+            <div class="body">
+              <span class="badge-discount">-${Math.round(p.discount_percent)}%</span>
+              <h3>${p.name}</h3>
+              <span class="store-name">${p.store_name}</span>
+              <span class="price-old">${formatPrice(p.old_price)}</span>
+              <span class="price-current">${formatPrice(p.price)}</span>
+            </div>
+          </a>`).join('') || '<div class="empty-state">Nenhuma oferta com desconto cadastrada no momento.</div>';
+      } catch (e) {
+        document.getElementById('offers-grid').innerHTML = '<div class="empty-state">Não foi possível carregar as ofertas.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

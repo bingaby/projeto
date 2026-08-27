@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lojas parceiras — ComparaPreço</title>
+  <meta name="description" content="Conheça as lojas parceiras onde comparamos preços: Mercado Livre, Amazon, Shopee, Magazine Luiza e outras.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+  <div class="container" style="padding-top:24px;">
+    <div class="breadcrumbs"><a href="/index.html">Início</a> / Lojas</div>
+    <h1>Lojas parceiras</h1>
+    <div class="grid" id="stores-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+      <div class="loading-state">Carregando lojas...</div>
+    </div>
+  </div>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (async () => {
+      try {
+        const data = await api('/stores');
+        const grid = document.getElementById('stores-grid');
+        grid.innerHTML = data.results.map((s) => `
+          <a class="product-card" href="/resultados.html?q=&store=${s.slug}" style="padding:24px; text-align:center;">
+            <img src="${s.logo_url || 'https://via.placeholder.com/120x60?text=' + encodeURIComponent(s.name)}" alt="${s.name}" style="max-height:60px; margin:0 auto 10px;">
+            <h3>${s.name}</h3>
+            <span class="store-name">${s.product_count} produto(s) monitorado(s)</span>
+          </a>`).join('') || '<div class="empty-state">Nenhuma loja cadastrada ainda.</div>';
+      } catch (e) {
+        document.getElementById('stores-grid').innerHTML = '<div class="empty-state">Não foi possível carregar as lojas.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

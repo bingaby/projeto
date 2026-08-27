@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categorias — ComparaPreço</title>
+  <meta name="description" content="Veja todas as categorias de produtos disponíveis para comparação de preços.">
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="site-header"></div>
+  <div class="container" style="padding-top:24px;">
+    <div class="breadcrumbs"><a href="/index.html">Início</a> / Categorias</div>
+    <h1>Todas as categorias</h1>
+    <div class="grid" id="categories-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));">
+      <div class="loading-state">Carregando categorias...</div>
+    </div>
+  </div>
+  <div id="site-footer"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (async () => {
+      try {
+        const data = await api('/categories');
+        const grid = document.getElementById('categories-grid');
+        grid.innerHTML = data.results.map((c) => `
+          <a class="product-card" href="/categoria/${c.slug}" style="padding:24px; text-align:center;">
+            <span style="font-size:36px;">${c.icon || '🏷️'}</span>
+            <h3 style="margin-top:10px;">${c.name}</h3>
+            <span class="store-name">${c.product_count} produto(s)</span>
+          </a>`).join('') || '<div class="empty-state">Nenhuma categoria cadastrada ainda.</div>';
+      } catch (e) {
+        document.getElementById('categories-grid').innerHTML = '<div class="empty-state">Não foi possível carregar as categorias.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>
