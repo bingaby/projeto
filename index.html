@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ComparaPreço — Compare preços e economize em suas compras online</title>
   <meta name="description" content="Compare preços de milhares de produtos entre Mercado Livre, Amazon, Shopee, Magazine Luiza e outras lojas. Encontre sempre o menor preço.">
-  <link rel="canonical" href="/">
+  <link rel="canonical" href="https://www.seudominio.com.br/">
   <meta property="og:title" content="ComparaPreço — Compare preços e economize">
   <meta property="og:description" content="Encontre o menor preço entre várias lojas antes de comprar.">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
   <script type="application/ld+json">
@@ -42,21 +42,21 @@
 
   <div class="container">
     <section class="section">
-      <div class="section-title"><h2>Categorias populares</h2><a href="/categorias.html">Ver todas →</a></div>
+      <div class="section-title"><h2>Categorias populares</h2><a href="categorias.html">Ver todas →</a></div>
       <div class="categories-strip" id="home-categories">
         <div class="loading-state">Carregando categorias...</div>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-title"><h2>Ofertas em destaque</h2><a href="/ofertas.html">Ver todas →</a></div>
+      <div class="section-title"><h2>Ofertas em destaque</h2><a href="ofertas.html">Ver todas →</a></div>
       <div class="grid" id="home-offers">
         <div class="loading-state">Carregando ofertas...</div>
       </div>
     </section>
 
     <section class="section">
-      <div class="section-title"><h2>Mais buscados</h2><a href="/resultados.html">Ver mais →</a></div>
+      <div class="section-title"><h2>Mais buscados</h2><a href="resultados.html">Ver mais →</a></div>
       <div class="grid" id="home-products">
         <div class="loading-state">Carregando produtos...</div>
       </div>
@@ -65,21 +65,21 @@
 
   <div id="site-footer"></div>
 
-  <script src="/js/api.js"></script>
-  <script src="/js/main.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
   <script>
     document.getElementById('hero-search-btn').addEventListener('click', goHeroSearch);
     document.getElementById('hero-search-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') goHeroSearch(); });
     function goHeroSearch() {
       const q = document.getElementById('hero-search-input').value.trim();
-      if (q) window.location.href = `/resultados.html?q=${encodeURIComponent(q)}`;
+      if (q) window.location.href = `resultados.html?q=${encodeURIComponent(q)}`;
     }
 
     function productCard(p) {
       const discount = p.old_price && p.old_price > p.lowest_price
         ? Math.round(((p.old_price - p.lowest_price) / p.old_price) * 100) : null;
       return `
-        <a class="product-card" href="/produto/${p.slug}">
+        <a class="product-card" href="produto/${p.slug}">
           <div class="img-wrap"><img src="${p.image_url || 'https://via.placeholder.com/300'}" alt="${p.name}" loading="lazy"></div>
           <div class="body">
             ${discount ? `<span class="badge-discount">-${discount}%</span>` : ''}
@@ -94,7 +94,7 @@
       try {
         const cats = await api('/categories');
         document.getElementById('home-categories').innerHTML = cats.results.slice(0, 8).map((c) => `
-          <a class="category-chip" href="/categoria/${c.slug}">
+          <a class="category-chip" href="categoria/${c.slug}">
             <span class="icon">${c.icon || '🏷️'}</span>${c.name}
           </a>`).join('') || '<p>Nenhuma categoria cadastrada ainda.</p>';
       } catch (e) { document.getElementById('home-categories').innerHTML = '<p>Não foi possível carregar categorias.</p>'; }
